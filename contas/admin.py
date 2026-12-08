@@ -2,11 +2,12 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import Usuario
 
+
 @admin.register(Usuario)
 class UsuarioAdmin(UserAdmin):
     ordering = ("email",)
     list_display = ("email", "is_staff")
-    search_fields = ("email", "password")
+    search_fields = ("email",)
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),
@@ -20,3 +21,4 @@ class UsuarioAdmin(UserAdmin):
             "fields": ("email", "password1", "password2"),
         }),
     )
+
