@@ -1,6 +1,10 @@
 from django.db import models
 from django.conf import settings
+from django.db.models.fields import PositiveIntegerField
 from .utils import gerar_slug, RESERVADOS
+from django.core.validators import MinValueValidator, MaxValueValidator
+from django.db.models import Q
+from decimal import Decimal
 
 
 
@@ -61,6 +65,45 @@ class Profissional(models.Model):
                 padrao="profissional"
             )
         super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.nome
+
+
+
+
+# Tabela de Serviço
+class Servico(models.Model):
+    nome = models.CharField(max_length=100)
+    estabelecimento = models.ForeignKey(
+        Estabelecimento, on_delete=models.CASCADE, related_name="servicos"
+    )
+    duracao_minutos = models.PositiveIntegerField(
+        validators=[MinValueValidator(5),
+        MaxValueValidator(480),
+        ]
+    )
+    preco = models.DecimalField(max_digits=8, decimal_places=2, 
+        validators=[MinValueValidator(Decimal("0.00"))],)
+    ativo = models.BooleanField(default=True)
+
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(duracao_minutos__gte=5, duracao_minutos__lte=480),
+                name="servico_duracao_valida",
+            ),
+            models.CheckConstraint(
+                condition=Q(preco__gte=Decimal("0.00")),
+                name="servico_preco_nao_negativo",
+            ),
+            models.UniqueConstraint(
+                fields=["estabelecimento", "nome"],
+                name="unique_servico_por_estabelecimento",
+                violation_error_message="Já existe um serviço com este nome neste estabelecimento.",
+            ),
+        ]
 
     def __str__(self):
         return self.nome
