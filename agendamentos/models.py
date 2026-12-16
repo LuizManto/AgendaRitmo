@@ -1,7 +1,9 @@
+import uuid
 from django.db import models
-from negocios.models import Estabelecimento
+from negocios.models import Estabelecimento, Profissional, Servico
 from .utils import normalizar_telefone
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 class Cliente(models.Model):
     estabelecimento = models.ForeignKey(
@@ -32,3 +34,58 @@ class Cliente(models.Model):
 
     def __str__(self):
         return self.nome
+
+
+class StatusAgendamento(models.IntegerChoices):
+    AGENDADO = 0, "Agendado"
+    CANCELADO_CLIENTE = 1, "Cancelado pelo Cliente"
+    CANCELADO_PROFISSIONAL = 2, "Cancelado pelo Profissional"
+    CONCLUIDO = 3, "Concluído"
+    FALTOU = 4, "Faltou"
+
+
+class Agendamento(models.Model):
+    estabelecimento = models.ForeignKey(
+        Estabelecimento, on_delete=models.PROTECT, related_name="agendamentos"
+    )
+    profissional = models.ForeignKey(
+        Profissional, on_delete=models.PROTECT, related_name="agendamentos"
+    )
+    servico = models.ForeignKey(
+        Servico, on_delete=models.PROTECT, related_name="agendamentos"
+    )
+    cliente = models.ForeignKey(
+        Cliente, on_delete=models.PROTECT, related_name="agendamentos"
+    )
+    inicio = models.DateTimeField()
+    fim = models.DateTimeField()
+    preco = models.DecimalField(max_digits=8, decimal_places=2)
+    duracao_minutos = models.PositiveIntegerField(
+        validators = [MinValueValidator(5),
+        MaxValueValidator(480),
+        ])
+    status = models.PositiveSmallIntegerField(choices=StatusAgendamento.choices, default=StatusAgendamento.AGENDADO)
+    token_cancelamento = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        erros = {}
+
+        if not self.estabelecimento_id:
+            return
+        
+        if self.profissional_id and self.profissional.estabelecimento_id != self.estabelecimento_id:
+            erros["profissional"] = "Este profissional não pertence ao estabelecimento!"
+
+        if self.servico_id and self.servico.estabelecimento_id != self.estabelecimento_id:
+            erros["servico"] = "Este serviço não faz parte deste estabelecimento!"
+
+        if self.cliente_id and self.cliente.estabelecimento_id != self.estabelecimento_id:
+            erros["cliente"] = "Este cliente não possui ligação com este estabelecimento!"
+
+        if erros:
+            raise ValidationError(erros)
+
+
+    def __str__(self):
+        return self.nome    
