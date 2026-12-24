@@ -4,6 +4,8 @@ from negocios.models import Estabelecimento, Profissional, Servico
 from .utils import normalizar_telefone
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
+from django.db.models import Q
+from decimal import Decimal
 
 class Cliente(models.Model):
     estabelecimento = models.ForeignKey(
@@ -86,6 +88,12 @@ class Agendamento(models.Model):
         if erros:
             raise ValidationError(erros)
 
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(preco__gte=Decimal("0.00")),
+            )
+        ]
 
     def __str__(self):
         return self.nome    
