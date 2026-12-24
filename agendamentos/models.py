@@ -4,7 +4,7 @@ from negocios.models import Estabelecimento, Profissional, Servico
 from .utils import normalizar_telefone
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
-from django.db.models import Q
+from django.db.models import Q, F
 from decimal import Decimal
 
 class Cliente(models.Model):
@@ -89,9 +89,15 @@ class Agendamento(models.Model):
             raise ValidationError(erros)
 
     class Meta:
+        ordering = ["inicio"]
         constraints = [
             models.CheckConstraint(
                 condition=Q(preco__gte=Decimal("0.00")),
+                name="agendamento_preco_nao_negativo",
+            ),
+            models.CheckConstraint(
+                condition=Q(fim__gt=F("inicio")),
+                name="agendamento_fim_maior_que_inicio",
             )
         ]
 
