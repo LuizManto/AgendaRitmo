@@ -102,4 +102,4 @@ class Agendamento(models.Model):
         ]
 
     def __str__(self):
-        return self.nome    
+        return f"{self.cliente} - {self.servico} - {self.inicio:%d/%m %H:%M}"
