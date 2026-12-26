@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db.models import Q, F
 from decimal import Decimal
+from datetime import datetime, timedelta
 
 class Cliente(models.Model):
     estabelecimento = models.ForeignKey(
@@ -69,6 +70,19 @@ class Agendamento(models.Model):
     status = models.PositiveSmallIntegerField(choices=StatusAgendamento.choices, default=StatusAgendamento.AGENDADO)
     token_cancelamento = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     criado_em = models.DateTimeField(auto_now_add=True)
+
+
+
+    def save(self, *args, **kwargs):
+        if not self.pk:
+            self.duracao_minutos = self.servico.duracao_minutos
+            self.preco = self.servico.preco
+            self.fim = self.inicio + timedelta(minutes=self.duracao_minutos)
+
+        super().save(*args, **kwargs)
+
+
+
 
     def clean(self):
         erros = {}
