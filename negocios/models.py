@@ -7,7 +7,8 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q, F
 from decimal import Decimal
 
-
+DURACAO_MINIMA = 5
+DURACAO_MAXIMA = 480
 
 # Tabela de Estabelecimento
 class Estabelecimento(models.Model):
@@ -80,8 +81,8 @@ class Servico(models.Model):
         Estabelecimento, on_delete=models.CASCADE, related_name="servicos"
     )
     duracao_minutos = models.PositiveIntegerField(
-        validators=[MinValueValidator(5),
-        MaxValueValidator(480),
+        validators=[MinValueValidator(DURACAO_MINIMA),
+        MaxValueValidator(DURACAO_MAXIMA),
         ]
     )
     preco = models.DecimalField(max_digits=8, decimal_places=2, 
@@ -92,7 +93,7 @@ class Servico(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=Q(duracao_minutos__gte=5, duracao_minutos__lte=480),
+                condition=Q(duracao_minutos__gte=DURACAO_MINIMA, duracao_minutos__lte=DURACAO_MAXIMA),
                 name="servico_duracao_valida",
             ),
             models.CheckConstraint(

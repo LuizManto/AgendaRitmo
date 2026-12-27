@@ -1,12 +1,12 @@
 import uuid
 from django.db import models
-from negocios.models import Estabelecimento, Profissional, Servico
+from negocios.models import Estabelecimento, Profissional, Servico, DURACAO_MAXIMA, DURACAO_MINIMA
 from .utils import normalizar_telefone
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db.models import Q, F
 from decimal import Decimal
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 class Cliente(models.Model):
     estabelecimento = models.ForeignKey(
@@ -64,8 +64,8 @@ class Agendamento(models.Model):
     fim = models.DateTimeField()
     preco = models.DecimalField(max_digits=8, decimal_places=2)
     duracao_minutos = models.PositiveIntegerField(
-        validators = [MinValueValidator(5),
-        MaxValueValidator(480),
+        validators = [MinValueValidator(DURACAO_MINIMA),
+        MaxValueValidator(DURACAO_MAXIMA),
         ])
     status = models.PositiveSmallIntegerField(choices=StatusAgendamento.choices, default=StatusAgendamento.AGENDADO)
     token_cancelamento = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
@@ -78,7 +78,10 @@ class Agendamento(models.Model):
             self.duracao_minutos = self.servico.duracao_minutos
             self.preco = self.servico.preco
             self.fim = self.inicio + timedelta(minutes=self.duracao_minutos)
-
+        else:
+            antigo = Agendamento.objects.get(pk=self.pk)
+            if antigo.inicio != self.inicio:
+                self.fim = self.inicio + timedelta(minutes=self.duracao_minutos)
         super().save(*args, **kwargs)
 
 
