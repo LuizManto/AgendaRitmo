@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db.models import Q, F
 from decimal import Decimal
-from datetime import timedelta
+from datetime import timedelta, DateTimeField
 
 class Cliente(models.Model):
     estabelecimento = models.ForeignKey(
@@ -120,3 +120,20 @@ class Agendamento(models.Model):
 
     def __str__(self):
         return f"{self.cliente} - {self.servico} - {self.inicio:%d/%m %H:%M}"
+
+
+class VersaoTermos(models.Model):
+    versao = models.CharField()
+    texto = models.CharField()
+    publicado_em = DateTimeField(auto_now_add=True)
+
+class ConsentimentoLGPD(models.Model):
+    cliente = models.ForeignKey(
+        Cliente, on_delete=models.PROTECT, related_name="consentimento"
+    )
+    termos = models.ForeignKey(
+        VersaoTermos, on_delete=models.PROTECT, related_name="consentimento"
+    )
+    aceito_em = models.DateTimeField(auto_now_add=True)
+    ip = models.GenericIPAddressField(null=True)
+    user_agent = models.CharField(blank=True)
