@@ -4,9 +4,11 @@ from negocios.models import Estabelecimento, Profissional, Servico, DURACAO_MAXI
 from .utils import normalizar_telefone
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
-from django.db.models import Q, F
+from django.db.models import Q, F, DateTimeField
 from decimal import Decimal
-from datetime import timedelta, DateTimeField
+from datetime import timedelta
+
+PRAZO_ACEITE_HORAS = 24
 
 class Cliente(models.Model):
     estabelecimento = models.ForeignKey(
@@ -45,6 +47,7 @@ class StatusAgendamento(models.IntegerChoices):
     CANCELADO_PROFISSIONAL = 2, "Cancelado pelo Profissional"
     CONCLUIDO = 3, "Concluído"
     FALTOU = 4, "Faltou"
+    CANCELADO_SEM_ACEITE = 5, "Cancelado sem Aceite do Cliente"
 
 
 class Agendamento(models.Model):
@@ -123,9 +126,12 @@ class Agendamento(models.Model):
 
 
 class VersaoTermos(models.Model):
-    versao = models.CharField()
+    versao = models.CharField(max_length=20, unique=True)
     texto = models.CharField()
     publicado_em = DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.versao
 
 class ConsentimentoLGPD(models.Model):
     cliente = models.ForeignKey(
@@ -134,6 +140,15 @@ class ConsentimentoLGPD(models.Model):
     termos = models.ForeignKey(
         VersaoTermos, on_delete=models.PROTECT, related_name="consentimento"
     )
+
     aceito_em = models.DateTimeField(auto_now_add=True)
-    ip = models.GenericIPAddressField(null=True)
-    user_agent = models.CharField(blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cliente", "termos"],
+                name="unique_consentimento_por_cliente_e_termos",
+                violation_error_message="Este cliente já aceitou esta versão dos termos!"
+            ),
+        ]
